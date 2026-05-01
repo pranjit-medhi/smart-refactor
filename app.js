@@ -132,8 +132,8 @@ app.post("/refactor-ai", async (req, res) => {
     const smellAnalysis = smellDetector.detect(code, language);
     logger.info(`Code smell analysis complete: ${smellAnalysis.summary.total} smells found`);
     
-    // Perform AI refactoring
-    const aiResult = await aiRefactor.refactor(code, language, aiModel, apiKey);
+    // Perform AI refactoring (pass projectId for Watsonx)
+    const aiResult = await aiRefactor.refactor(code, language, aiModel, apiKey, projectId);
     
     // Add code smell analysis to result
     aiResult.code_smells = smellAnalysis;

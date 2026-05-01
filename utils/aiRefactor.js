@@ -5,11 +5,12 @@ class AIRefactor {
         this.apiEndpoints = {
             openai: 'https://api.openai.com/v1/chat/completions',
             claude: 'https://api.anthropic.com/v1/messages',
-            gemini: 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash'
+            gemini: 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash',
+            watsonx: 'https://us-south.ml.cloud.ibm.com/ml/v1/text/generation?version=2023-05-29'
         };
     }
 
-    async refactor(code, language, model, apiKey) {
+    async refactor(code, language, model, apiKey, projectId = null) {
         logger.info(`AI refactoring with ${model} for ${language}`);
         
         try {
@@ -20,6 +21,8 @@ class AIRefactor {
                     return await this.refactorWithClaude(code, language, apiKey);
                 case 'gemini':
                     return await this.refactorWithGemini(code, language, apiKey);
+                case 'watsonx':
+                    return await this.refactorWithWatsonx(code, language, apiKey, projectId);
                 default:
                     throw new Error(`Unsupported AI model: ${model}`);
             }
@@ -247,6 +250,111 @@ class AIRefactor {
         }
 
         return this.parseAIResponse(data.candidates[0].content.parts[0].text, language);
+    }
+
+    async refactorWithWatsonx(code, language, apiKey, projectId) {
+        logger.debug('Using IBM Watsonx.ai for refactoring');
+        
+        // Validate API key and project ID
+        if (!apiKey || apiKey.trim().length === 0) {
+            throw new Error('IBM Watsonx API key is required. Please enter your API key.');
+        }
+        
+        if (!projectId || projectId.trim().length === 0) {
+            throw new Error('IBM Watsonx Project ID is required. Please enter your project ID.');
+        }
+        
+        const prompt = this.buildPrompt(code, language);
+        
+        // First, get IAM token
+        let iamToken;
+        try {
+            const tokenResponse = await fetch('https://iam.cloud.ibm.com/identity/token', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                    'Accept': 'application/json'
+                },
+                body: `grant_type=urn:ibm:params:oauth:grant-type:apikey&apikey=${apiKey}`
+            });
+            
+            if (!tokenResponse.ok) {
+                throw new Error(`Failed to get IAM token (${tokenResponse.status})`);
+            }
+            
+            const tokenData = await tokenResponse.json();
+            iamToken = tokenData.access_token;
+            logger.debug('Successfully obtained IAM token');
+        } catch (error) {
+            logger.error('Failed to authenticate with IBM Cloud', error);
+            throw new Error(`IBM Watsonx authentication failed. Please check your API key.\n\nError: ${error.message}`);
+        }
+        
+        // Now make the generation request
+        let response;
+        try {
+            response = await fetch(this.apiEndpoints.watsonx, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'Authorization': `Bearer ${iamToken}`
+                },
+                body: JSON.stringify({
+                    input: prompt,
+                    parameters: {
+                        decoding_method: 'greedy',
+                        max_new_tokens: 2000,
+                        min_new_tokens: 0,
+                        stop_sequences: [],
+                        repetition_penalty: 1.0
+                    },
+                    model_id: 'ibm/granite-13b-chat-v2',
+                    project_id: projectId
+                })
+            });
+        } catch (error) {
+            logger.error('Network error connecting to Watsonx', error);
+            throw new Error(`Cannot connect to IBM Watsonx API. Please check:\n1. Your internet connection\n2. API key and Project ID are valid\n3. Watsonx.ai service is provisioned\n4. Firewall/VPN settings\n\nError: ${error.message}`);
+        }
+
+        if (!response.ok) {
+            let errorMessage = 'IBM Watsonx API request failed';
+            try {
+                const error = await response.json();
+                errorMessage = error.error || error.message || errorMessage;
+                logger.error('Watsonx API error response', error);
+                
+                // Provide specific guidance based on error
+                if (response.status === 401) {
+                    errorMessage += '\n\nTip: API key is invalid or expired. Generate a new API key from IBM Cloud.';
+                } else if (response.status === 403) {
+                    errorMessage += '\n\nTip: Check if Watsonx.ai service is enabled and Project ID is correct.';
+                } else if (response.status === 404) {
+                    errorMessage += '\n\nTip: Project ID not found. Verify your project ID in Watsonx.ai console.';
+                }
+            } catch (e) {
+                const text = await response.text();
+                logger.error('Watsonx error response text', text);
+                errorMessage = `IBM Watsonx API error (${response.status}): ${text.substring(0, 200)}`;
+            }
+            throw new Error(errorMessage);
+        }
+
+        let data;
+        try {
+            data = await response.json();
+        } catch (e) {
+            logger.error('Failed to parse Watsonx response as JSON', e);
+            throw new Error('IBM Watsonx returned invalid JSON response. Please try again.');
+        }
+
+        if (!data.results || !data.results[0] || !data.results[0].generated_text) {
+            logger.error('Unexpected Watsonx response structure', data);
+            throw new Error('IBM Watsonx returned unexpected response format');
+        }
+
+        return this.parseAIResponse(data.results[0].generated_text, language);
     }
 
     buildPrompt(code, language) {

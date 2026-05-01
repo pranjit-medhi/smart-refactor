@@ -43,12 +43,18 @@
                                 <option value="openai">OpenAI (GPT-4)</option>
                                 <option value="claude">Anthropic Claude</option>
                                 <option value="gemini">Google Gemini</option>
+                                <option value="watsonx">🔵 IBM Watsonx.ai</option>
                             </select>
                         </div>
                         <div class="config-row">
                             <label for="apiKey">API Key:</label>
                             <input type="password" id="apiKey" class="api-key-input" placeholder="Enter your API key">
                             <button id="saveApiKey" class="btn-save">💾 Save</button>
+                        </div>
+                        <div class="config-row" id="projectIdRow" style="display: none;">
+                            <label for="projectId">Project ID:</label>
+                            <input type="text" id="projectId" class="api-key-input" placeholder="Enter your Watsonx Project ID">
+                            <button id="saveProjectId" class="btn-save">💾 Save</button>
                         </div>
                         <div class="api-status" id="apiStatus"></div>
                     </div>

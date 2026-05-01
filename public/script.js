@@ -21,11 +21,15 @@ const aiConfig = document.getElementById('aiConfig');
 const aiModel = document.getElementById('aiModel');
 const apiKeyInput = document.getElementById('apiKey');
 const saveApiKeyBtn = document.getElementById('saveApiKey');
+const projectIdInput = document.getElementById('projectId');
+const saveProjectIdBtn = document.getElementById('saveProjectId');
+const projectIdRow = document.getElementById('projectIdRow');
 const apiStatus = document.getElementById('apiStatus');
 
 // AI Configuration State
 let aiEnabled = false;
 let savedApiKey = localStorage.getItem('apiKey') || '';
+let savedProjectId = localStorage.getItem('projectId') || '';
 let selectedModel = localStorage.getItem('aiModel') || 'openai';
 
 // Initialize AI settings from localStorage
@@ -33,8 +37,13 @@ if (savedApiKey) {
     apiKeyInput.value = savedApiKey;
     showApiStatus('API key loaded from storage', 'info');
 }
+if (savedProjectId) {
+    projectIdInput.value = savedProjectId;
+}
 if (selectedModel) {
     aiModel.value = selectedModel;
+    // Show/hide project ID field based on model
+    projectIdRow.style.display = selectedModel === 'watsonx' ? 'flex' : 'none';
 }
 
 // AI Toggle Handler
@@ -66,13 +75,37 @@ saveApiKeyBtn.addEventListener('click', () => {
     showApiStatus(`✓ API key saved for ${getModelName(model)}`, 'success');
 });
 
+// Save Project ID
+saveProjectIdBtn.addEventListener('click', () => {
+    const projectId = projectIdInput.value.trim();
+    
+    if (!projectId) {
+        showApiStatus('Please enter a Project ID', 'error');
+        return;
+    }
+    
+    // Save to localStorage
+    localStorage.setItem('projectId', projectId);
+    savedProjectId = projectId;
+    
+    showApiStatus('✓ Project ID saved for IBM Watsonx', 'success');
+});
+
 // Model change handler
 aiModel.addEventListener('change', () => {
     selectedModel = aiModel.value;
     localStorage.setItem('aiModel', selectedModel);
     
+    // Show/hide project ID field for Watsonx
+    projectIdRow.style.display = selectedModel === 'watsonx' ? 'flex' : 'none';
+    
     if (savedApiKey) {
         showApiStatus(`Switched to ${getModelName(selectedModel)}`, 'info');
+    }
+    
+    // Show reminder for Watsonx project ID
+    if (selectedModel === 'watsonx' && !savedProjectId) {
+        showApiStatus('IBM Watsonx requires both API key and Project ID', 'info');
     }
 });
 
@@ -94,7 +127,8 @@ function getModelName(model) {
     const names = {
         'openai': 'OpenAI GPT-4',
         'claude': 'Anthropic Claude',
-        'gemini': 'Google Gemini'
+        'gemini': 'Google Gemini',
+        'watsonx': 'IBM Watsonx.ai'
     };
     return names[model] || model;
 }
@@ -146,6 +180,12 @@ refactorBtn.addEventListener('click', async () => {
         return;
     }
     
+    // Check Watsonx-specific requirements
+    if (aiEnabled && selectedModel === 'watsonx' && !savedProjectId) {
+        showApiStatus('IBM Watsonx requires a Project ID. Please enter and save it.', 'error');
+        return;
+    }
+    
     // Show loading state
     refactorBtn.disabled = true;
     refactorBtn.querySelector('.btn-text').style.display = 'none';
@@ -162,6 +202,11 @@ refactorBtn.addEventListener('click', async () => {
         if (aiEnabled) {
             requestBody.aiModel = selectedModel;
             requestBody.apiKey = savedApiKey;
+            
+            // Add project ID for Watsonx
+            if (selectedModel === 'watsonx') {
+                requestBody.projectId = savedProjectId;
+            }
         }
         
         const response = await fetch(endpoint, {
