@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Refactor Assistant - Code Cleanup AI</title>
+    <link rel="stylesheet" href="/styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🤖 Smart Refactor Assistant</h1>
+            <p class="subtitle">Powered by IBM Bob - Your Code Cleanup AI</p>
+        </header>
+
+        <main>
+            <div class="input-section">
+                <div class="section-header">
+                    <h2>📝 Input Code</h2>
+                    <div class="controls">
+                        <select id="language" class="language-selector">
+                            <option value="java">Java</option>
+                            <option value="cobol">COBOL</option>
+                        </select>
+                        <button id="loadExample" class="btn-secondary">Load Example</button>
+                    </div>
+                </div>
+                
+                <div class="ai-toggle-section">
+                    <div class="toggle-container">
+                        <label class="toggle-label">
+                            <input type="checkbox" id="aiToggle" class="toggle-input">
+                            <span class="toggle-slider"></span>
+                            <span class="toggle-text">🤖 Use AI Refactoring</span>
+                        </label>
+                    </div>
+                    
+                    <div id="aiConfig" class="ai-config" style="display: none;">
+                        <div class="config-row">
+                            <label for="aiModel">AI Model:</label>
+                            <select id="aiModel" class="ai-model-selector">
+                                <option value="openai">OpenAI (GPT-4)</option>
+                                <option value="claude">Anthropic Claude</option>
+                                <option value="gemini">Google Gemini</option>
+                            </select>
+                        </div>
+                        <div class="config-row">
+                            <label for="apiKey">API Key:</label>
+                            <input type="password" id="apiKey" class="api-key-input" placeholder="Enter your API key">
+                            <button id="saveApiKey" class="btn-save">💾 Save</button>
+                        </div>
+                        <div class="api-status" id="apiStatus"></div>
+                    </div>
+                </div>
+                <textarea 
+                    id="codeInput" 
+                    placeholder="Paste your messy code here..."
+                    spellcheck="false"
+                ></textarea>
+                <button id="refactorBtn" class="btn-primary">
+                    <span class="btn-text">✨ Refactor Code</span>
+                    <span class="loader" style="display: none;"></span>
+                </button>
+            </div>
+
+            <div class="output-section" id="outputSection" style="display: none;">
+                <div class="section-header">
+                    <h2>✅ Analysis Results</h2>
+                    <button id="copyBtn" class="btn-secondary">📋 Copy</button>
+                </div>
+                
+                <div class="tabs">
+                    <button class="tab-btn active" data-tab="smells">Code Smells</button>
+                    <button class="tab-btn" data-tab="code">Refactored Code</button>
+                    <button class="tab-btn" data-tab="improvements">Improvements</button>
+                    <button class="tab-btn" data-tab="performance">Performance</button>
+                    <button class="tab-btn" data-tab="explanation">Explanation</button>
+                </div>
+
+                <div class="tab-content">
+                    <div id="smellsTab" class="tab-pane active">
+                        <div class="smells-summary" id="smellsSummary"></div>
+                        <div class="smells-list" id="smellsList"></div>
+                    </div>
+
+                    <div id="codeTab" class="tab-pane">
+                        <pre><code id="refactoredCode" class="language-java"></code></pre>
+                    </div>
+                    
+                    <div id="improvementsTab" class="tab-pane">
+                        <div class="improvements-list" id="improvementsList"></div>
+                    </div>
+                    
+                    <div id="performanceTab" class="tab-pane">
+                        <div class="performance-list" id="performanceList"></div>
+                    </div>
+                    
+                    <div id="explanationTab" class="tab-pane">
+                        <div class="explanation-content" id="explanationContent"></div>
+                    </div>
+                </div>
+
+                <div class="metrics">
+                    <div class="metric">
+                        <span class="metric-label">Lines Changed:</span>
+                        <span class="metric-value" id="linesChanged">0</span>
+                    </div>
+                    <div class="metric">
+                        <span class="metric-label">Issues Fixed:</span>
+                        <span class="metric-value" id="issuesFixed">0</span>
+                    </div>
+                    <div class="metric">
+                        <span class="metric-label">Code Quality:</span>
+                        <span class="metric-value" id="codeQuality">-</span>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <footer>
+            <p>Built with ❤️ for IBM Watsonx Challenge | Powered by Node.js & EJS</p>
+        </footer>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-java.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-cobol.min.js"></script>
+    <script src="/script.js"></script>
+</body>
+</html>
